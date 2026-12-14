@@ -261,7 +261,7 @@ namespace ScrewGuard
                 spec ? "   (spec " + Tq(sLo) + " ~ " + Tq(sHi) + ")" : "");
             if (side == "LOWER") msg = msg.Replace(">  Control", "<  Control");
             Hooks.Log("ControlLimit: " + msg);
-            try { main.BeginInvoke((Action)(() => ControlLimitAlarm.Add(main, msg))); } catch { }
+            try { main.BeginInvoke((Action)(() => ControlLimitAlarm.Add(main, msg + (side == "LOWER" ? " | Lực dưới giới hạn" : " | Lực trên giới hạn")))); } catch { }
         }
 
         // ------------------------------------------------------------ helpers

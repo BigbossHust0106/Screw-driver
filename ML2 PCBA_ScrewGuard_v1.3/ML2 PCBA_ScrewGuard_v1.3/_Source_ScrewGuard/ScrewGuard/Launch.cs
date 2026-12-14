@@ -53,7 +53,18 @@ namespace ScrewGuard
 
             // per-screw result (row added to the result table) and end of product
             var grid = Field<DataGridView>(main, "dataGridViewMachinePrm");
-            if (grid != null) grid.RowsAdded += (s, e) => Results.OnScrewResult(main);
+            if (grid != null)
+            {
+                grid.RowsAdded += (s, e) => Results.OnScrewResult(main);
+                grid.CellFormatting += (s, e) => {
+                    if (e.ColumnIndex == 6 && string.Equals(e.Value as string, "OK", StringComparison.OrdinalIgnoreCase))
+                    {
+                        e.CellStyle.ForeColor = System.Drawing.Color.RoyalBlue;
+                        e.CellStyle.SelectionBackColor = System.Drawing.Color.RoyalBlue;
+                        e.CellStyle.SelectionForeColor = System.Drawing.Color.White;
+                    }
+                };
+            }
             else Hooks.Log("ParamGuard: result table not found - report/Control Limit disabled");
             var worker = Field<BackgroundWorker>(main, "ThreadProcess");
             if (worker != null) worker.RunWorkerCompleted += (s, e) => Results.OnProductResult(main, ProductPassed(main));
@@ -63,7 +74,7 @@ namespace ScrewGuard
 
             // Product page: add screws with the selected task, drag & drop screws
             ProductEditor.Attach(main);
-            Hooks.Log("ParamGuard: launcher mode (vendor ScrewUI.exe unmodified)");
+            Hooks.Log("ParamGuard: launcher mode (guarded payload)");
         }
 
         // ------------------------------------------------------------ handlers
@@ -137,7 +148,7 @@ namespace ScrewGuard
             catch (Exception ex)
             {
                 Hooks.Log("ParamGuard: Develop window error " + ex.Message);
-                MessageBox.Show(main, ex.Message);
+                Ui.Msg(main, "Cannot open settings / Không mở được cài đặt\n" + ex.Message,true);
             }
         }
 
@@ -167,15 +178,15 @@ namespace ScrewGuard
                 var orig = (ValueChangedEventHandler)Delegate.CreateDelegate(typeof(ValueChangedEventHandler), main, mi);
                 ValueChangedEventHandler wrapper = (s, e) =>
                 {
-                    bool block = false;
-                    try { main.Invoke((Action)(() => block = UnknownProduct(main))); } catch { }
+                    if (ScanGate.AlarmOpen) return;
+                    bool block = true;
+                    try { main.Invoke((Action)(() => block = UnknownProduct(main))); } catch { return; }
                     if (!block) { orig(s, e); return; }
                     main.BeginInvoke((Action)(() =>
                     {
                         var tb = Field<TextBox>(main, "textBox3");
                         if (tb != null) { tb.Text = ""; tb.Focus(); }
-                        bool cn = GlobalData.IniStatusData.SystemData.Language == 0;
-                        MessageBox.Show(main, cn ? "当前编码产品没有存档，请手动添加后再扫码" : "No product please new");
+                        ScanGate.Reject("Unknown product / Không nhận diện được sản phẩm");
                     }));
                 };
                 ev.RemoveEventHandler(null, orig);
@@ -201,11 +212,7 @@ namespace ScrewGuard
             if (worker == null || worker.IsBusy) return false;
             if (sd.SystemData.MesEnable && string.IsNullOrEmpty(sd.SystemData.Token)) return false;   // ScrewUI asks for MES login first
             string code = (ScanString.CurrTestStatus ?? "").ToUpper();
-            var list = GlobalData.productDataList == null ? null : GlobalData.productDataList.ProductData;
-            if (list == null) return false;
-            bool match = list.Any(u => code.Contains((u.DiscernCode ?? "").ToUpper()));
-            if (!match) Hooks.Log("ParamGuard: scanned code matches no product -> not started: " + code);
-            return !match;
+            return !ScanGate.Matches(code);
         }
 
         private static T Field<T>(object o, string name) where T : class

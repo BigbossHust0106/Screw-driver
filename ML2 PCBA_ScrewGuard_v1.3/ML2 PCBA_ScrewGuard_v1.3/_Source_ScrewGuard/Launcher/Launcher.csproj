@@ -6,10 +6,10 @@
     <RootNamespace>ScrewUIGuard</RootNamespace>
     <PlatformTarget>x86</PlatformTarget>
     <LangVersion>7.3</LangVersion>
-    <ApplicationIcon>SSW.ico</ApplicationIcon>
-    <Version>1.3.0</Version>
+    <ApplicationIcon>..\libs\SSW.ico</ApplicationIcon>
+    <Version>1.4.0</Version>
     <Product>ScrewUI Guard launcher</Product>
-    <Description>Starts the unmodified ScrewUI.exe with ScrewGuard (auto logout, parameter password, report, Control Limit)</Description>
+    <Description>Starts the guarded copy of ScrewUI with ScrewGuard (auto logout, parameter password, report, Control Limit)</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net45" Version="1.0.3" PrivateAssets="all" />

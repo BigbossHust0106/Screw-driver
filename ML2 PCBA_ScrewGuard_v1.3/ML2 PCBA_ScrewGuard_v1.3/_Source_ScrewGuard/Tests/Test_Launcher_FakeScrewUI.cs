@@ -189,9 +189,14 @@ namespace ScrewUI
             GlobalData.IniStatusData.SystemData.MesEnable = false;
             GlobalData.productDataList = new IniStatusProduct();
             GlobalData.productDataList.ProductData.Add(new ProductList { Name = "PCBA", DiscernCode = "P51-G9" });
+            G("ScrewGuard.PasswordStore").GetMethod("Save").Invoke(null,new object[]{"TestOnly123"});
             bool msgSeen = false;
             var closer = new System.Windows.Forms.Timer { Interval = 300 };   // message box is modal: close it from a timer
-            closer.Tick += (a, b) => { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != this).ToList()) { msgSeen = true; f.Close(); } };
+            closer.Tick += (a, b) => { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != this).ToList()) { msgSeen = true;
+                if(f.GetType().Name=="StationAlarm"){
+                    f.Controls.OfType<TextBox>().Single(tb=>!tb.ReadOnly).Text="TestOnly123";
+                    ((Button)f.AcceptButton).PerformClick();
+                } else f.Close(); } };
             closer.Start();
             ScanString.Raise("XYZ-UNKNOWN-1"); Pump(1200);
             closer.Stop();

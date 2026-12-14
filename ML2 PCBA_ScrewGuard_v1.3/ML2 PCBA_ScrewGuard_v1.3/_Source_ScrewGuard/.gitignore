@@ -1,0 +1,9 @@
+bin/
+obj/
+libs/
+dist/
+AppSet/
+Logs/
+LoginTime/
+*.user
+*.suo

@@ -36,69 +36,12 @@ namespace ScrewGuard
         private static UserData _sessionUser;    // user who unlocked the session
         private static UserData _lastUser;
         private static string _pendingLogout;    // logout requested while a run was in progress
-        private static int _tickCount;
-        private static bool _guardReading;
-        private static int _guardHits;
-        private static DateTime _guardLastLog = DateTime.MinValue;
-        private const ushort RegDriverEnable = 3927;   // 1 = driver may start, 0 = blocked (written by ScrewUI)
-
-        // ================================================================ After scan guard
-        /// <summary>
-        /// "Driver enable = After scan": the driver must be blocked whenever no product cycle is running.
-        /// Every 3 s, while idle, read the enable register; if the driver is enabled, block it again and log it.
-        /// The read runs in the background; the decision and the write run on the UI thread, where a new
-        /// cycle is started, so a cycle that starts in between is never blocked.
-        /// </summary>
-        private static void AfterScanGuard()
-        {
-            try
-            {
-                var sd = GlobalData.IniStatusData.SystemData;
-                if (!Settings.AfterScanGuard || sd.EnableModel != 1 || !sd.EnableScan || _guardReading) return;
-                if (!ScrewMotion.CardNet.NetSucceed || ProcessRunning()) return;
-                _guardReading = true;
-                System.Threading.Tasks.Task.Run(() =>
-                {
-                    short v = 0;
-                    try { v = ScrewMotion.SendToSlave.GetAddressValue(RegDriverEnable); } catch { }
-                    try
-                    {
-                        _main.BeginInvoke((Action)(() =>
-                        {
-                            _guardReading = false;
-                            try
-                            {
-                                if (v == 0) return;
-                                if (GlobalData.IniStatusData.SystemData.EnableModel != 1 || ProcessRunning()) return;
-                                ScrewMotion.SendToSlave.SetBaseValue(new ScrewMotion.BaseData(RegDriverEnable, new short[] { 0 }));
-                                _guardHits++;
-                                if ((DateTime.Now - _guardLastLog).TotalSeconds >= 60)
-                                {
-                                    Log("AfterScan: driver was ENABLED while no product was running (reg 3927=" + v + ") -> blocked" +
-                                        (_guardHits > 1 ? " [" + _guardHits + " times since last log]" : ""));
-                                    _guardLastLog = DateTime.Now;
-                                    _guardHits = 0;
-                                }
-                            }
-                            catch (Exception ex) { Log("AfterScan: guard error " + ex.Message); }
-                        }));
-                    }
-                    catch { _guardReading = false; }
-                });
-            }
-            catch (Exception ex)
-            {
-                _guardReading = false;
-                Log("AfterScan: guard error " + ex.Message);
-            }
-        }
-
         // ================================================================ Para toolbar
         private static void AddControlLimitButton(Form main)
         {
             var bar = GetField<ToolStrip>(main, "toolStripMain");
             if (bar == null) return;
-            var btn = new ToolStripButton(T.S("Control Limit", "控制限")) { Name = "ButtonControlLimit" };
+            var btn = new ToolStripButton(T.S("Control Limit", "Giới hạn")) { Name = "ButtonControlLimit" };
             btn.Click += (s, e) =>
             {
                 using (var f = new ControlLimitForm()) f.ShowDialog(main);
@@ -135,7 +78,9 @@ namespace ScrewGuard
                 _timer = new Timer { Interval = 1000 };
                 _timer.Tick += OnTick;
                 _timer.Start();
-                main.FormClosed += (s, e) => _timer.Stop();
+                ScanGate.End();
+                ScanGate.Monitor();
+                main.FormClosed += (s, e) => { _timer.Stop(); ScanGate.End(); };
                 Log("ParamGuard: started v" + typeof(Hooks).Assembly.GetName().Version);
             }
             catch (Exception ex)
@@ -205,6 +150,7 @@ namespace ScrewGuard
 
         private static void OnTick(object sender, EventArgs e)
         {
+            ScanGate.Monitor();
             if (_busy) return;
             try
             {
@@ -224,7 +170,7 @@ namespace ScrewGuard
                 {
                     LogoutToOperator(_pendingLogout);   // deferred because a run was in progress
                 }
-                if (++_tickCount % 3 == 0) AfterScanGuard();
+
             }
             catch (Exception ex)
             {

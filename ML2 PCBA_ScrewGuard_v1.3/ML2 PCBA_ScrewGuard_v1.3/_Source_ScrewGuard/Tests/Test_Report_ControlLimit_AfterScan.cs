@@ -92,7 +92,7 @@ static class Program
         if (Directory.Exists(root)) Directory.Delete(root, true);
         Directory.CreateDirectory(root);
         if (File.Exists(Settings.FilePath)) File.Delete(Settings.FilePath);
-        if (!PasswordStore.IsSet) PasswordStore.Save("Ab12xy");
+        PasswordStore.Save("Ab12xy");
 
         var data = new IniStatusData();
         data.SystemData.Units = "Kgf.cm";
@@ -208,11 +208,59 @@ static class Program
         SendToSlave.Regs[3927] = 1;                      // driver left enabled while idle
         Pump(4500);
         Check("After scan: driver enabled while idle -> blocked (3927=0)", SendToSlave.Regs[3927] == 0 && SendToSlave.Writes.Contains("3927=0"));
-        main.Hold = true; main.Worker.RunWorkerAsync(); Pump(100);
+        main.Hold = true; main.codeSN = "TEST-SN"; data.SystemData.ScanSelectTask = false;
+        ScanGate.Start(main.Worker);
+        Check("Start without scan denied", !main.Worker.IsBusy && ScanGate.EnableValue()==0);
+        Check("MES rejects route error",ScanGate.MesRejected("FALSE^SN, The Route Error", "FALSE"));
+        Check("MES rejects unknown reply",ScanGate.MesRejected("<html>error", "FALSE"));
+        Check("MES accepts TRUE",!ScanGate.MesRejected("TRUE^SN", "FALSE"));
+        Check("Scan confirmed",ScanGate.BeforeCheck(main.codeSN) && ScanGate.ConfirmCheck(true));
+        ScanGate.Start(main.Worker); Pump(100);
+        Check("Authorized enable", ScanGate.EnableValue()==1);
         SendToSlave.Regs[3927] = 1; SendToSlave.Writes.Clear();   // product running: ScrewUI enabled it
         Pump(4500);
         Check("After scan: never blocks while a product is running", SendToSlave.Regs[3927] == 1 && SendToSlave.Writes.Count == 0);
         main.Hold = false; Pump(300);
+        ScanGate.End();
+        Check("Completion locks", ScanGate.EnableValue()==0 && SendToSlave.Regs[3927]==0);
+        ScanGate.Start(main.Worker);
+        Check("Cannot reuse scan",!main.Worker.IsBusy);
+        ScanGate.BeforeCheck(main.codeSN);
+        Check("Failed station check", !ScanGate.ConfirmCheck(false));
+        ScanGate.Start(main.Worker);
+        Check("Rejected SN does not start",!main.Worker.IsBusy);
+        main.Hold=true;
+        ScanGate.BeforeCheck(main.codeSN); ScanGate.ConfirmCheck(true); ScanGate.Start(main.Worker); Pump(120);
+        CardNet.NetSucceed=false; ScanGate.Monitor();
+        Check("Disconnect revokes cycle",ScanGate.EnableValue()==0);
+        CardNet.NetSucceed=true; SendToSlave.Regs[3927]=1; ScanGate.Monitor();
+        Check("Reconnect stays locked even when worker busy",ScanGate.EnableValue()==0 && SendToSlave.Regs[3927]==0);
+        main.Hold=false; Pump(200);
+        data.SystemData.EnableScan=false;
+        Check("Disabled scanner cannot bypass", ScanGate.Restricted() && ScanGate.EnableValue()==0);
+        data.SystemData.EnableScan=true;
+        Check("Blue OK",ScanGate.BlueOK().GetPixel(0,0).B>ScanGate.BlueOK().GetPixel(0,0).G);
+        string route="FALSE^SN, The Route Error,the next station is -> LINE_A^LINE_B^ Current station is: LINE_B";
+        string translated=StationAlarm.RouteText(route);
+        Check("Bilingual route info",translated.Contains("Trạm cần đến: LINE_A") && translated.Contains("Trạm hiện tại: LINE_B"));
+        var timer = new System.Windows.Forms.Timer {Interval=250};
+        timer.Tick += (s,e) => {
+            var dlg = Application.OpenForms.OfType<StationAlarm>().FirstOrDefault();
+            if(dlg==null)return;
+            timer.Stop();
+            dlg.Close();
+            Check("Close blocked", dlg.Visible && ScanGate.AlarmOpen);
+            var box=dlg.Controls.OfType<TextBox>().Single(b=>!b.ReadOnly);
+            box.Text="bad";
+            ((Button)dlg.AcceptButton).PerformClick();
+            Check("Wrong password blocked",dlg.Visible && !dlg.Verified && ScanGate.EnableValue()==0);
+            box.Text="Ab12xy";
+            ((Button)dlg.AcceptButton).PerformClick();
+        };
+        timer.Start();
+        ScanGate.Reject(route);
+        timer.Dispose();
+        Check("Correct password dismisses only", !ScanGate.AlarmOpen && ScanGate.EnableValue()==0);
         data.SystemData.EnableModel = 0;                 // Always
         SendToSlave.Regs[3927] = 1; SendToSlave.Writes.Clear();
         Pump(4500);
