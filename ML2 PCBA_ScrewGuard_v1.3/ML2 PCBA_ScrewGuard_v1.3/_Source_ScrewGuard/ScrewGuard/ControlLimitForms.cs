@@ -33,30 +33,29 @@ namespace ScrewGuard
 
         private ControlLimitAlarm()
         {
-            Text = T.S("CONTROL LIMIT WARNING", "控制限 警告");
+            Text = "CONTROL LIMIT / CẢNH BÁO GIỚI HẠN KIỂM SOÁT";
             ControlBox = false;                     // no X button
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             TopMost = true;
             ShowInTaskbar = true;
             BackColor = Color.FromArgb(255, 235, 156);
-            Font = new Font("Microsoft YaHei", 10f);
+            Font = new Font("Segoe UI", 10f);
             ClientSize = new Size(760, 330);
 
             Controls.Add(new Label
             {
-                Text = T.S("Torque is approaching the spec limit (outside Control Limit).\nCheck the screw / tool, then enter the password to close.",
-                           "扭力接近规格界限（超出控制限）。\n请检查螺丝/电批，然后输入密码关闭。"),
+                Text = "Torque outside control limits. Check tool and screw. Enter password.\nLực ngoài giới hạn kiểm soát. Kiểm tra máy và vít, rồi nhập mật khẩu.",
                 Location = new Point(14, 10),
                 Size = new Size(730, 48),
-                Font = new Font("Microsoft YaHei", 11f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
                 ForeColor = Color.DarkRed
             });
             _list = new ListBox { Location = new Point(14, 64), Size = new Size(730, 200), HorizontalScrollbar = true };
             Controls.Add(_list);
             var ack = new Button
             {
-                Text = T.S("Close (password)", "关闭（需密码）"),
+                Text = "Close / Nhập mật khẩu",
                 Location = new Point(554, 276),
                 Size = new Size(190, 40)
             };
@@ -95,18 +94,18 @@ namespace ScrewGuard
             _fmt = dec == 0 ? "0" : "0." + new string('0', dec);
             string unit = Machine.Units;
 
-            Text = T.S("Control Limit", "控制限");
+            Text = "Control Limit / Giới hạn kiểm soát";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            Font = new Font("Microsoft YaHei", 10f);
+            Font = new Font("Segoe UI", 10f);
             ClientSize = new Size(700, 470);
 
             _enable = new CheckBox
             {
-                Text = T.S("Enable Control Limit warning (popup, password to close)", "启用控制限警告（弹窗，需密码关闭）"),
+                Text = "Enable alarm, password to close / Bật cảnh báo, nhập mật khẩu để đóng",
                 Location = new Point(14, 12),
                 AutoSize = true,
                 Checked = Settings.ControlLimitEnabled
@@ -114,8 +113,7 @@ namespace ScrewGuard
             Controls.Add(_enable);
             Controls.Add(new Label
             {
-                Text = T.S("Warns when an OK screw is above CL Upper or below CL Lower. Empty = not used. Unit: ",
-                           "OK 螺丝扭力高于控制上限或低于控制下限时报警。空白=不使用。单位：") + unit,
+                Text = "Blank = off / Để trống nếu không dùng. Unit / Đơn vị " + unit,
                 Location = new Point(14, 40),
                 Size = new Size(670, 22),
                 ForeColor = Color.DimGray
@@ -129,13 +127,14 @@ namespace ScrewGuard
                 AllowUserToDeleteRows = false,
                 RowHeadersVisible = false,
                 SelectionMode = DataGridViewSelectionMode.CellSelect,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
             };
-            _grid.Columns.Add("task", T.S("Task", "任务"));
-            _grid.Columns.Add("slo", T.S("Spec Lower", "规格下限"));
-            _grid.Columns.Add("clo", T.S("Control Limit Lower", "控制下限"));
-            _grid.Columns.Add("chi", T.S("Control Limit Upper", "控制上限"));
-            _grid.Columns.Add("shi", T.S("Spec Upper", "规格上限"));
+            _grid.Columns.Add("task", "Task / Tác vụ");
+            _grid.Columns.Add("slo", "LSL / Chuẩn dưới");
+            _grid.Columns.Add("clo", "CL Lower / GH dưới");
+            _grid.Columns.Add("chi", "CL Upper / GH trên");
+            _grid.Columns.Add("shi", "USL / Chuẩn trên");
             foreach (DataGridViewColumn c in _grid.Columns) c.SortMode = DataGridViewColumnSortMode.NotSortable;
             _grid.Columns[0].ReadOnly = _grid.Columns[1].ReadOnly = _grid.Columns[4].ReadOnly = true;
             _grid.Columns[2].DefaultCellStyle.BackColor = _grid.Columns[3].DefaultCellStyle.BackColor = Color.FromArgb(255, 242, 204);
@@ -150,13 +149,13 @@ namespace ScrewGuard
 
             _report = new CheckBox
             {
-                Text = T.S("Always export chart + parameters per product (also when MES Upload is off)", "每个产品总是导出曲线+参数（MES 上传关闭时也导出）"),
+                Text = "Export reports even if MES is off / Xuất báo cáo kể cả khi tắt MES",
                 Location = new Point(14, 348),
                 AutoSize = true,
                 Checked = Settings.ReportEnabled
             };
             Controls.Add(_report);
-            Controls.Add(new Label { Text = T.S("Report folder (empty = default):", "报告文件夹（空=默认）："), Location = new Point(14, 380), AutoSize = true });
+            Controls.Add(new Label { Text = "Report folder / Nơi lưu", Location = new Point(14, 380), AutoSize = true });
             _reportPath = new TextBox { Location = new Point(250, 377), Width = 336, Text = Settings.ReportPath };
             Controls.Add(_reportPath);
             var browse = new Button { Text = "...", Location = new Point(592, 376), Size = new Size(40, 27) };
@@ -166,9 +165,9 @@ namespace ScrewGuard
                     if (d.ShowDialog(this) == DialogResult.OK) _reportPath.Text = d.SelectedPath;
             };
             Controls.Add(browse);
-            Controls.Add(new Label { Text = T.S("Default: ", "默认：") + Results.ReportRoot, Location = new Point(14, 404), Size = new Size(670, 20), ForeColor = Color.DimGray });
+            Controls.Add(new Label { Text = "Default / Mặc định " + Results.ReportRoot, Location = new Point(14, 404), Size = new Size(670, 20), ForeColor = Color.DimGray });
 
-            var save = new Button { Text = T.S("Save", "保存"), Location = new Point(486, 428), Size = new Size(96, 32) };
+            var save = new Button { Text = "Save / Lưu", Location = new Point(486, 428), Size = new Size(96, 32) };
             save.Click += OnSave;
             var cancel = new Button { Text = T.Cancel, Location = new Point(590, 428), Size = new Size(96, 32), DialogResult = DialogResult.Cancel };
             Controls.Add(save);
@@ -198,7 +197,7 @@ namespace ScrewGuard
                 double? lo, hi;
                 if (!TryNum(_grid.Rows[t].Cells[2].Value, out lo) || !TryNum(_grid.Rows[t].Cells[3].Value, out hi))
                 {
-                    Ui.Msg(this, T.S("Task " + t + ": invalid number.", "任务 " + t + "：数字无效。"), true);
+                    Ui.Msg(this, "Task " + t + ": invalid number / Số không hợp lệ", true);
                     return;
                 }
                 int? rlo = lo.HasValue ? Machine.ShowToRaw(lo.Value) : (int?)null;
@@ -207,13 +206,12 @@ namespace ScrewGuard
                 bool spec = Machine.SpecTorque(t, out slo, out shi);
                 if (rlo.HasValue && rhi.HasValue && rlo.Value >= rhi.Value)
                 {
-                    Ui.Msg(this, T.S("Task " + t + ": CL Lower must be smaller than CL Upper.", "任务 " + t + "：控制下限必须小于控制上限。"), true);
+                    Ui.Msg(this, "Task " + t + ": CL Lower < CL Upper / Giới hạn dưới phải nhỏ hơn giới hạn trên", true);
                     return;
                 }
                 if (spec && ((rlo.HasValue && (rlo.Value < slo || rlo.Value > shi)) || (rhi.HasValue && (rhi.Value > shi || rhi.Value < slo))))
                 {
-                    Ui.Msg(this, T.S("Task " + t + ": Control Limits must be inside the spec (" + Show(slo) + " ~ " + Show(shi) + ").",
-                                     "任务 " + t + "：控制限必须在规格范围内（" + Show(slo) + " ~ " + Show(shi) + "）。"), true);
+                    Ui.Msg(this, "Task " + t + ": CL outside spec / Giới hạn ngoài tiêu chuẩn " + Show(slo) + " ~ " + Show(shi), true);
                     return;
                 }
                 if (rlo.HasValue || rhi.HasValue) limits[t] = new[] { rlo, rhi };

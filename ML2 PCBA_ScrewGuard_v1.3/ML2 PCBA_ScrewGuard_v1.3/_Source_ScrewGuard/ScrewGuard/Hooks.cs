@@ -36,7 +36,7 @@ namespace ScrewGuard
         private static UserData _sessionUser;    // user who unlocked the session
         private static UserData _lastUser;
         private static string _pendingLogout;    // logout requested while a run was in progress
-        private static int _tickCount;
+
         private static bool _guardReading;
         private static int _guardHits;
         private static DateTime _guardLastLog = DateTime.MinValue;
@@ -45,7 +45,7 @@ namespace ScrewGuard
         // ================================================================ After scan guard
         /// <summary>
         /// "Driver enable = After scan": the driver must be blocked whenever no product cycle is running.
-        /// Every 3 s, while idle, read the enable register; if the driver is enabled, block it again and log it.
+        /// Every timer tick, while idle, read the enable register; if the driver is enabled, block it again and log it.
         /// The read runs in the background; the decision and the write run on the UI thread, where a new
         /// cycle is started, so a cycle that starts in between is never blocked.
         /// </summary>
@@ -54,7 +54,7 @@ namespace ScrewGuard
             try
             {
                 var sd = GlobalData.IniStatusData.SystemData;
-                if (!Settings.AfterScanGuard || sd.EnableModel != 1 || !sd.EnableScan || _guardReading) return;
+                if (!Settings.AfterScanGuard || sd.EnableModel != 1 || _guardReading) return;
                 if (!ScrewMotion.CardNet.NetSucceed || ProcessRunning()) return;
                 _guardReading = true;
                 System.Threading.Tasks.Task.Run(() =>
@@ -98,7 +98,7 @@ namespace ScrewGuard
         {
             var bar = GetField<ToolStrip>(main, "toolStripMain");
             if (bar == null) return;
-            var btn = new ToolStripButton(T.S("Control Limit", "控制限")) { Name = "ButtonControlLimit" };
+            var btn = new ToolStripButton(T.S("Control Limit", "Giới hạn")) { Name = "ButtonControlLimit" };
             btn.Click += (s, e) =>
             {
                 using (var f = new ControlLimitForm()) f.ShowDialog(main);
@@ -224,7 +224,7 @@ namespace ScrewGuard
                 {
                     LogoutToOperator(_pendingLogout);   // deferred because a run was in progress
                 }
-                if (++_tickCount % 3 == 0) AfterScanGuard();
+                AfterScanGuard();
             }
             catch (Exception ex)
             {

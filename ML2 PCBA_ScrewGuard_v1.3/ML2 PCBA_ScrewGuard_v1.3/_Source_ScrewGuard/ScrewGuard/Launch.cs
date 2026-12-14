@@ -53,13 +53,26 @@ namespace ScrewGuard
 
             // per-screw result (row added to the result table) and end of product
             var grid = Field<DataGridView>(main, "dataGridViewMachinePrm");
-            if (grid != null) grid.RowsAdded += (s, e) => Results.OnScrewResult(main);
+            if (grid != null)
+            {
+                grid.RowsAdded += (s, e) => Results.OnScrewResult(main);
+                grid.CellFormatting += (s, e) => {
+                    if (e.ColumnIndex == 6 && string.Equals(e.Value as string, "OK", StringComparison.OrdinalIgnoreCase))
+                    {
+                        e.CellStyle.ForeColor = System.Drawing.Color.RoyalBlue;
+                        e.CellStyle.SelectionBackColor = System.Drawing.Color.RoyalBlue;
+                        e.CellStyle.SelectionForeColor = System.Drawing.Color.White;
+                    }
+                };
+            }
             else Hooks.Log("ParamGuard: result table not found - report/Control Limit disabled");
             var worker = Field<BackgroundWorker>(main, "ThreadProcess");
             if (worker != null) worker.RunWorkerCompleted += (s, e) => Results.OnProductResult(main, ProductPassed(main));
 
             // scanned code that matches no product must not start a cycle (ScrewUI bug)
             WrapScan(main);
+            var state = Field<Control>(main, "pictureBoxState");
+            if (state != null) state.BackgroundImageChanged += (sender, args) => Display.Update(state, main);
 
             // Product page: add screws with the selected task, drag & drop screws
             ProductEditor.Attach(main);
@@ -165,18 +178,47 @@ namespace ScrewGuard
                 MethodInfo mi = main.GetType().GetMethod("ScanString_ValueChanged", Inst);
                 if (ev == null || mi == null) { Hooks.Log("ParamGuard: scan hook not found"); return; }
                 var orig = (ValueChangedEventHandler)Delegate.CreateDelegate(typeof(ValueChangedEventHandler), main, mi);
+                int checking = 0;
                 ValueChangedEventHandler wrapper = (s, e) =>
                 {
-                    bool block = false;
-                    try { main.Invoke((Action)(() => block = UnknownProduct(main))); } catch { }
-                    if (!block) { orig(s, e); return; }
-                    main.BeginInvoke((Action)(() =>
+                    if (System.Threading.Interlocked.Exchange(ref checking, 1) != 0) return;
+                    try
                     {
-                        var tb = Field<TextBox>(main, "textBox3");
-                        if (tb != null) { tb.Text = ""; tb.Focus(); }
-                        bool cn = GlobalData.IniStatusData.SystemData.Language == 0;
-                        MessageBox.Show(main, cn ? "当前编码产品没有存档，请手动添加后再扫码" : "No product please new");
-                    }));
+                        main.Invoke((Action)(() =>
+                        {
+                            var data = GlobalData.IniStatusData;
+                            var tabs = Field<TabControl>(main, "tabControl1");
+                            var worker = Field<BackgroundWorker>(main, "ThreadProcess");
+                            bool home = data.CurrentUser != null && tabs != null && tabs.SelectedIndex == 0
+                                && worker != null && !worker.IsBusy;
+                            bool mes = home && data.SystemData.MesEnable;
+                            if (mes && string.IsNullOrEmpty(data.SystemData.Token))
+                            {
+                                MessageBox.Show(main, "Log in to MES first. / Vui lòng đăng nhập MES trước.");
+                                return;
+                            }
+                            bool unknown = home && UnknownProduct(main);
+                            if ((unknown || mes) && !PasswordStore.IsSet)
+                            {
+                                MessageBox.Show(main, T.NotSet, T.Info);
+                                return;
+                            }
+                            if (!unknown)
+                            {
+                                // Vendor checks MES synchronously. Never retry it or call StartProcess ourselves.
+                                orig(s, e);
+                                if (!mes || worker.IsBusy) return;
+                            }
+                            var tb = Field<TextBox>(main, "textBox3");
+                            if (tb != null) tb.Clear();
+                            using (var alarm = new StationAlarm(unknown
+                                ? "Unknown product / Không tìm thấy sản phẩm"
+                                : "Cycle did not start. Check MES and product. / Chưa bắt đầu chu trình. Kiểm tra MES và sản phẩm."))
+                                alarm.ShowDialog(main);
+                            if (tb != null) tb.Focus();
+                        }));
+                    }
+                    finally { System.Threading.Interlocked.Exchange(ref checking, 0); }
                 };
                 ev.RemoveEventHandler(null, orig);
                 ev.AddEventHandler(null, wrapper);

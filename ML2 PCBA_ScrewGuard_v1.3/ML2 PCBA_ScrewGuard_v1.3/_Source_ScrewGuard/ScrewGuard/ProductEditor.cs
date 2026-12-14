@@ -159,7 +159,7 @@ namespace ScrewGuard
         {
             if (_startBtn == null) return;
             _startBtn.Text = Flag("drawUnit")
-                ? T.S("Adding: Task " + SelectedTask() + "  (click picture)", "添加中：任务 " + SelectedTask() + "（点击图片）")
+                ? T.S("Adding: Task " + SelectedTask() + "  (click picture)", "Đang thêm tác vụ " + SelectedTask() + " (bấm vào ảnh)")
                 : _startText;
         }
 

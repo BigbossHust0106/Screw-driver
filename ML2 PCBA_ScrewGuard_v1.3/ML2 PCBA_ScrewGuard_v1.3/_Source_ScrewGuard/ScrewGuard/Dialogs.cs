@@ -37,14 +37,14 @@ namespace ScrewGuard
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            Font = new Font("Microsoft YaHei", 10f);
-            ClientSize = new Size(360, 130);
+            Font = new Font("Segoe UI", 10f);
+            ClientSize = new Size(450, 130);
 
             Controls.Add(new Label { Text = T.PromptText, Location = new Point(14, 14), AutoSize = true });
-            _pwd = Ui.PwdBox(16, 44, 326);
+            _pwd = Ui.PwdBox(16, 44, 416);
             Controls.Add(_pwd);
-            var ok = new Button { Text = T.Ok, Location = new Point(166, 84), Size = new Size(84, 32), DialogResult = DialogResult.OK };
-            var cancel = new Button { Text = T.Cancel, Location = new Point(258, 84), Size = new Size(84, 32), DialogResult = DialogResult.Cancel };
+            var ok = new Button { Text = T.Ok, Location = new Point(180, 84), Size = new Size(120, 32), DialogResult = DialogResult.OK };
+            var cancel = new Button { Text = T.Cancel, Location = new Point(310, 84), Size = new Size(120, 32), DialogResult = DialogResult.Cancel };
             Controls.Add(ok);
             Controls.Add(cancel);
             AcceptButton = ok;
@@ -159,8 +159,8 @@ namespace ScrewGuard
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            Font = new Font("Microsoft YaHei", 10f);
-            ClientSize = new Size(420, 230);
+            Font = new Font("Segoe UI", 10f);
+            ClientSize = new Size(470, 230);
 
             Controls.Add(Ui.Lbl(T.OldPwd, 14, 18));
             _old = Ui.PwdBox(190, 18, 214);
@@ -177,10 +177,10 @@ namespace ScrewGuard
             _confirm = Ui.PwdBox(190, 110, 214);
             Controls.Add(_confirm);
 
-            var hold = new HoldButton(T.Hold, 3000) { Location = new Point(190, 156), Size = new Size(214, 50) };
+            var hold = new HoldButton(T.Hold, 3000) { Location = new Point(190, 156), Size = new Size(258, 50) };
             hold.Completed += OnSave;
             Controls.Add(hold);
-            var cancel = new Button { Text = T.Cancel, Location = new Point(14, 166), Size = new Size(100, 32), DialogResult = DialogResult.Cancel };
+            var cancel = new Button { Text = T.Cancel, Location = new Point(14, 166), Size = new Size(135, 32), DialogResult = DialogResult.Cancel };
             Controls.Add(cancel);
             CancelButton = cancel;
         }

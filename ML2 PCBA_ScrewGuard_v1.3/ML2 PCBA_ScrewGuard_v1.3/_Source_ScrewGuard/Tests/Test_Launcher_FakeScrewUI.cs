@@ -63,6 +63,7 @@ namespace ScrewUI
         private DataGridView dataGridView1 = new DataGridView(), dataGridView2 = new DataGridView(), dataGridView3 = new DataGridView(),
             dataGridView4 = new DataGridView(), dataGridView5 = new DataGridView(), dataGridView6 = new DataGridView(), dataGridView7 = new DataGridView();
         private DataGridView dataGridViewMachinePrm = new DataGridView();
+        private PictureBox pictureBoxState = new PictureBox();
         private BackgroundWorker ThreadProcess = new BackgroundWorker();
         private PictureBox pictureBox1 = new PictureBox { Size = new Size(400, 300) }, pictureBox9 = new PictureBox { Size = new Size(200, 150) };
         private DataGridView dataGridView10 = new DataGridView();
@@ -189,12 +190,43 @@ namespace ScrewUI
             GlobalData.IniStatusData.SystemData.MesEnable = false;
             GlobalData.productDataList = new IniStatusProduct();
             GlobalData.productDataList.ProductData.Add(new ProductList { Name = "PCBA", DiscernCode = "P51-G9" });
+            G("ScrewGuard.PasswordStore").GetMethod("Save").Invoke(null,new object[]{"TestOnly123"});
             bool msgSeen = false;
             var closer = new System.Windows.Forms.Timer { Interval = 300 };   // message box is modal: close it from a timer
-            closer.Tick += (a, b) => { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != this).ToList()) { msgSeen = true; f.Close(); } };
+            closer.Tick += (a, b) => { foreach (var f in Application.OpenForms.Cast<Form>().Where(f => f != this).ToList()) { msgSeen = true;
+                if(f.GetType().Name=="StationAlarm"){
+                    f.Controls.OfType<TextBox>().Single(tb=>!tb.ReadOnly).Text="TestOnly123";
+                    ((Button)f.AcceptButton).PerformClick();
+                } else f.Close(); } };
             closer.Start();
             ScanString.Raise("XYZ-UNKNOWN-1"); Pump(1200);
+            GlobalData.IniStatusData.SystemData.MesEnable = true;
+            GlobalData.IniStatusData.SystemData.Token = "simulation";
+            bool locked = false;
             closer.Stop();
+            var retry = new System.Windows.Forms.Timer { Interval = 200 };
+            retry.Tick += (sender,args) => {
+                var dialog = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().Name=="StationAlarm");
+                if (dialog == null) return;
+                retry.Stop();
+                dialog.Close();
+                var box = dialog.Controls.OfType<TextBox>().Single(tb=>!tb.ReadOnly);
+                box.Text = "bad";
+                ((Button)dialog.AcceptButton).PerformClick();
+                locked = dialog.Visible;
+                box.Text = "TestOnly123";
+                ((Button)dialog.AcceptButton).PerformClick();
+            };
+            retry.Start();
+            ScanString.Raise("P51-G9-SIM-REJECT");
+            retry.Stop();
+            Check("MES no cycle: close and wrong password blocked, correct password exits", locked && N("Scan:P51-G9-SIM-REJECT")==1);
+            GlobalData.IniStatusData.SystemData.MesEnable = false;
+            pictureBoxState.BackgroundImage = Properties.Resources.OK1;
+            Check("Large OK blue", ((Bitmap)pictureBoxState.BackgroundImage).GetPixel(0,0).B == 205);
+            var passImage = new Bitmap(12,12);
+            pictureBoxState.BackgroundImage = passImage;
+            Check("Other images unchanged", ReferenceEquals(pictureBoxState.BackgroundImage,passImage));
             Check("unknown product: message shown", msgSeen);
             Check("scan of unknown product does not start (original not called)", N("Scan:XYZ-UNKNOWN-1") == 0);
             ScanString.Raise("P51-G90000-AB:S2616"); Pump(300);
@@ -297,5 +329,14 @@ namespace ScrewUI
             string d = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
             return Directory.Exists(d) ? Directory.GetFiles(d).OrderBy(x => x).LastOrDefault() ?? "" : "";
         }
+    }
+}
+
+namespace ScrewUI.Properties
+{
+    internal static class Resources
+    {
+        static Bitmap original = new Bitmap(24, 24);
+        internal static Bitmap OK1 { get { return original; } }
     }
 }
