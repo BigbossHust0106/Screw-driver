@@ -2,6 +2,12 @@
 
 # Lịch sử thay đổi
 
+## v1.4 RC2 · 14/12/2026 · Đang thử nghiệm
+
+- Dùng mutex để kiểm tra bản Guard chạy trùng. Hiển thị trạng thái khởi động trong tiến trình riêng và ghi thời gian theo từng bước vào Logs/Startup.log.
+- Đưa việc kiểm tra khóa máy khi rảnh và khi kết nối lại sang tác vụ nền. Mỗi lần chỉ có một tác vụ. Chặn quét nếu chưa xác nhận xong.
+- Giữ trình tự khởi tạo phần cứng của hãng. Việc kết nối ban đầu vẫn có thể chậm. Chưa xác định nguyên nhân trên máy công ty.
+
 ## v1.4 RC1 · 14/12/2026 · Đang thử nghiệm
 
 - Yêu cầu mật khẩu cấu hình khi MES từ chối SN hoặc khi không nhận diện được sản phẩm. Sau khi xác nhận, OP phải quét lại.

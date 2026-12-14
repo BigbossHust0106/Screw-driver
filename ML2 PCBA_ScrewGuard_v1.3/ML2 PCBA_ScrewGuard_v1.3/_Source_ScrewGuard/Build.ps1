@@ -9,6 +9,9 @@ try {
     }
     dotnet build Launcher/Launcher.csproj -c Release
     if ($LASTEXITCODE) { throw "Launcher build failed" }
+    dotnet build Status/Status.csproj -c Release
+    if ($LASTEXITCODE) { throw "Status build failed" }
+    Copy-Item Status/bin/Release/net45/ScrewGuard_Status.exe dist -Force
     Copy-Item Launcher/bin/Release/net45/ScrewUI_Guard.exe dist -Force
     Copy-Item ScrewGuard/bin/Release/net45/ScrewGuard.dll dist -Force
     Copy-Item Launcher/App.config dist/ScrewUI_Guard.exe.config -Force

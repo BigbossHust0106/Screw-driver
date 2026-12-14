@@ -206,7 +206,16 @@ static class Program
         CardNet.NetSucceed = true;
         SendToSlave.Writes.Clear();
         SendToSlave.Regs[3927] = 1;                      // driver left enabled while idle
-        Pump(4500);
+        SendToSlave.DelayMs=1200;
+        var elapsed=System.Diagnostics.Stopwatch.StartNew();
+        ScanGate.ConnectionChanged();
+        ScanGate.Monitor();
+        Check("Slow controller does not stall startup",elapsed.ElapsedMilliseconds<500);
+        Check("Pending read blocks authorization",!ScanGate.IdleReady() && ScanGate.EnableValue()==0);
+        Pump(250);
+        Check("Slow reads do not accumulate",SendToSlave.Reads==1);
+        SendToSlave.DelayMs=0;
+        Pump(4000);
         Check("After scan: driver enabled while idle -> blocked (3927=0)", SendToSlave.Regs[3927] == 0 && SendToSlave.Writes.Contains("3927=0"));
         main.Hold = true; main.codeSN = "TEST-SN"; data.SystemData.ScanSelectTask = false;
         ScanGate.Start(main.Worker);
@@ -233,7 +242,7 @@ static class Program
         ScanGate.BeforeCheck(main.codeSN); ScanGate.ConfirmCheck(true); ScanGate.Start(main.Worker); Pump(120);
         CardNet.NetSucceed=false; ScanGate.Monitor();
         Check("Disconnect revokes cycle",ScanGate.EnableValue()==0);
-        CardNet.NetSucceed=true; SendToSlave.Regs[3927]=1; ScanGate.Monitor();
+        CardNet.NetSucceed=true; SendToSlave.Regs[3927]=1; ScanGate.Monitor(); Pump(150);
         Check("Reconnect stays locked even when worker busy",ScanGate.EnableValue()==0 && SendToSlave.Regs[3927]==0);
         main.Hold=false; Pump(200);
         data.SystemData.EnableScan=false;

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
@@ -54,22 +55,77 @@ namespace ScrewGuard
             catch (Exception e) { Hooks.Log("AfterScan: block failed " + e.Message); }
         }
 
+        // The UI thread owns cycle transitions. Only one idle I/O operation can
+        // be outstanding. No scan may be accepted until it has returned.
+        static Task idleIO;
+        static bool forceBlock;
+        static bool warned;
+        static readonly System.Diagnostics.Stopwatch ioTime = new System.Diagnostics.Stopwatch();
+
+        public static void ConnectionChanged()
+        {
+            cycle = null;
+            pending = accepted = null;
+            online = false;
+            forceBlock = true;
+            Monitor();
+        }
+
+        static bool Busy()
+        {
+            if (idleIO == null || idleIO.IsCompleted) return false;
+            if (!warned && ioTime.ElapsedMilliseconds >= 2000)
+            {
+                warned = true;
+                Startup.Log("Controller: waiting for idle I/O; scans blocked");
+            }
+            return true;
+        }
+
         public static void Monitor()
         {
             try
             {
                 if (!CardNet.NetSucceed) { online = false; cycle = null; pending = accepted = null; return; }
-                if (!Restricted()) { cycle = null; online = true; return; }
-                if (!online || !GlobalData.IniStatusData.SystemData.EnableScan) End();
-                online = true;
-                if (Authorized || !Settings.AfterScanGuard) return;
-                if (SendToSlave.GetAddressValue(3927) != 0)
+                if (!Restricted()) { cycle = null; online = true; forceBlock = false; return; }
+                if (!online || !GlobalData.IniStatusData.SystemData.EnableScan)
                 {
-                    Block();
-                    Hooks.Log("AfterScan: unexpected enable, block requested");
+                    cycle = null;
+                    pending = accepted = null;
+                    forceBlock = true;
                 }
+                online = true;
+                if (Authorized || Busy() || (!forceBlock && !Settings.AfterScanGuard)) return;
+                bool blockFirst = forceBlock;
+                forceBlock = false;
+                warned = false;
+                ioTime.Restart();
+                idleIO = Task.Run(() => {
+                    try
+                    {
+                        if (blockFirst) Block();
+                        if (!Settings.AfterScanGuard || !CardNet.NetSucceed) return;
+                        if (SendToSlave.GetAddressValue(3927) != 0 && Restricted() && !Authorized)
+                        {
+                            Block();
+                            Hooks.Log("AfterScan: unexpected enable, block requested");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        if (Restricted() && !Authorized) Block();
+                        Hooks.Log("AfterScan: read failed " + ex.Message);
+                    }
+                });
             }
-            catch (Exception ex) { End(); Hooks.Log("AfterScan: read failed " + ex.Message); }
+            catch (Exception ex) { End(); Hooks.Log("AfterScan: monitor failed " + ex.Message); }
+        }
+
+        internal static bool IdleReady()
+        {
+            if (!Restricted()) return true;
+            if (Busy() && !idleIO.Wait(150)) return false;
+            return !forceBlock && !Busy();
         }
 
         internal static bool Matches(string code)
@@ -85,6 +141,12 @@ namespace ScrewGuard
         public static bool BeforeCheck(string code)
         {
             if (alarm || Authorized) return false;
+            if (!IdleReady())
+            {
+                pending = accepted = null;
+                Ui.Msg(Machine.Main as Form, "Waiting for controller. Rescan when ready.\nĐang chờ bộ điều khiển. Quét lại khi kết nối ổn định.", true);
+                return false;
+            }
             End();
             var sd = GlobalData.IniStatusData.SystemData;
             if (string.IsNullOrWhiteSpace(code) || (sd.ScanSelectTask && !Matches(code)))
@@ -124,7 +186,7 @@ namespace ScrewGuard
             {
                 var data = GlobalData.IniStatusData;
                 string code = Machine.Field<string>("codeSN");
-                if (sn != code || data.CurrentUser == null || !data.SystemData.EnableScan || !CardNet.NetSucceed ||
+                if (!IdleReady() || sn != code || data.CurrentUser == null || !data.SystemData.EnableScan || !CardNet.NetSucceed ||
                     string.IsNullOrWhiteSpace(code) || !PasswordStore.IsSet ||
                     (data.SystemData.ScanSelectTask && !Matches(code))) { End(); return; }
                 online = true;

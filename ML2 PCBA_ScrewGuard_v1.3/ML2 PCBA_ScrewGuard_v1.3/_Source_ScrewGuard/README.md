@@ -1,4 +1,4 @@
-# Mã nguồn ScrewGuard v1.4 RC1
+# Mã nguồn ScrewGuard v1.4 RC2
 
 [Trang chính](../../../README.md) · [Biên dịch và cài thử](../../../docs/build.md) · [Kiểm tra tại trạm](../../../docs/validation.md)
 
@@ -13,4 +13,4 @@
 | Biên dịch trên Windows | [Build.ps1](Build.ps1) |
 | Mô phỏng | [Tests](Tests/) |
 
-Thư mục cha giữ nguyên tên v1.3 để dùng các thư viện của hãng làm đầu vào. Dùng kết quả mới trong `dist` khi cài thử RC1.
+Thư mục cha giữ nguyên tên v1.3 để dùng các thư viện của hãng làm đầu vào. Dùng kết quả mới trong `dist` khi cài thử RC2.

@@ -78,8 +78,7 @@ namespace ScrewGuard
                 _timer = new Timer { Interval = 1000 };
                 _timer.Tick += OnTick;
                 _timer.Start();
-                ScanGate.End();
-                ScanGate.Monitor();
+                ScanGate.ConnectionChanged();
                 main.FormClosed += (s, e) => { _timer.Stop(); ScanGate.End(); };
                 Log("ParamGuard: started v" + typeof(Hooks).Assembly.GetName().Version);
             }

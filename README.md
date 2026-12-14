@@ -7,9 +7,13 @@ ScrewGuard hỗ trợ trạm bắt vít ML2 kiểm soát thay đổi thông số
 | Phiên bản | Nội dung | Tài liệu |
 |---|---|---|
 | [v1.3 · main](https://github.com/BigbossHust0106/Screw-driver/tree/main) | Bộ chương trình gốc đã tải lên. Giữ nguyên tệp chạy và cấu hình. | [Cài đặt và vận hành v1.3](ML2%20PCBA_ScrewGuard_v1.3/ML2%20PCBA_ScrewGuard_v1.3/HUONG_DAN_ScrewGuard.md) |
-| [v1.4 RC1 · nhánh thử nghiệm](https://github.com/BigbossHust0106/Screw-driver/tree/feature/screwguard-v1.4-rc1) | Mã nguồn đã sửa. Cần biên dịch trước khi thử trên thiết bị. | [Hướng dẫn biên dịch](docs/build.md) · [Kiểm tra tại trạm](docs/validation.md) |
+| [v1.4 RC2 · nhánh thử nghiệm](https://github.com/BigbossHust0106/Screw-driver/tree/feature/screwguard-v1.4-rc2) | Mã nguồn đã sửa. Cần biên dịch trước khi thử trên thiết bị. | [Hướng dẫn biên dịch](docs/build.md) · [Kiểm tra tại trạm](docs/validation.md) |
 
-> **Trạng thái RC1** — 90 kiểm thử mô phỏng đã đạt. Chưa xác nhận khóa máy trên bộ điều khiển thật hoặc định dạng phản hồi thành công của MES. Các tệp chạy sẵn trong thư mục v1.3 vẫn là v1.3 trên cả hai nhánh.
+> **Trạng thái RC2** — 93 kiểm thử mô phỏng đã đạt. Chưa xác nhận khóa máy trên bộ điều khiển thật hoặc định dạng phản hồi thành công của MES. Các tệp chạy sẵn trong thư mục v1.3 vẫn là v1.3 trên cả hai nhánh.
+
+## Nếu chưa thấy giao diện máy
+
+Mở gói RC2 đã giải nén trong một thư mục riêng. Chạy `00_START.cmd` một lần. Nếu sau 15 giây vẫn chờ, xem `Logs/Startup.log` hoặc `%TEMP%/ScrewGuard/Startup.log`. Sao lưu nhật ký trước khi mở lại. Chỉ gửi nhật ký cho bộ phận hỗ trợ nội bộ. Không mở thêm ScrewUI.exe.
 
 ## Tra cứu theo công việc
 

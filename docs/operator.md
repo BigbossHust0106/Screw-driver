@@ -1,8 +1,8 @@
 [Trang chính](../README.md) · [Kiểm tra tại trạm](validation.md)
 
-# Hướng dẫn OP · v1.4 RC1
+# Hướng dẫn OP · v1.4 RC2
 
-Áp dụng trên máy thử đã được ME cài RC1. Mở **ScrewUI_Guard.exe** và xác nhận đúng trạm, đúng sản phẩm trước khi quét.
+Áp dụng trên máy thử đã được ME cài RC2. Mở **ScrewUI_Guard.exe** và xác nhận đúng trạm, đúng sản phẩm trước khi quét.
 
 | Màn hình | Ý nghĩa | OP cần làm |
 |---|---|---|

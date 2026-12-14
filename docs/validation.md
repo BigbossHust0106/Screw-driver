@@ -1,8 +1,8 @@
 [Trang chính](../README.md) · [Cài thử](build.md) · [Hướng dẫn OP](operator.md)
 
-# Kiểm tra tại trạm · v1.4 RC1
+# Kiểm tra tại trạm · v1.4 RC2
 
-**Kết quả mô phỏng** — 42 phép thử báo cáo, giới hạn lực và quét mã, 19 phép thử mật khẩu và đăng xuất, 29 phép thử launcher và giao diện. Tổng cộng **90 đạt, 0 lỗi**. Chưa có kết quả trên máy thật.
+**Kết quả mô phỏng** — 45 phép thử báo cáo, giới hạn lực và quét mã, 19 phép thử mật khẩu và đăng xuất, 29 phép thử launcher và giao diện. Tổng cộng **93 đạt, 0 lỗi**. Chưa có kết quả trên máy thật.
 
 ## Phiếu xác nhận của ME và QA
 
@@ -22,7 +22,7 @@ Ghi mã máy, phiên bản bộ điều khiển, trạm MES, ngày thử, ngư�
 
 ## Hai điểm cần xác minh
 
-- **Phản hồi MES** — Khi bật MES, RC1 chấp nhận trạng thái đầu tiên là `TRUE` hoặc `TRUE^…`. Kiểm tra bằng một phản hồi thành công thực tế đã ẩn dữ liệu nhạy cảm. Nếu định dạng khác, giữ máy ở trạng thái thử và điều chỉnh bộ đọc phản hồi.
+- **Phản hồi MES** — Khi bật MES, RC2 chấp nhận trạng thái đầu tiên là `TRUE` hoặc `TRUE^…`. Kiểm tra bằng một phản hồi thành công thực tế đã ẩn dữ liệu nhạy cảm. Nếu định dạng khác, giữ máy ở trạng thái thử và điều chỉnh bộ đọc phản hồi.
 - **Khóa máy thực tế** — Đối chiếu lệnh và giá trị đọc lại ở thanh ghi 3927 với hành vi của thiết bị. Khi mất kết nối, phần mềm không thể bảo đảm bộ điều khiển nhận lệnh khóa. Nếu máy chạy trước khi quét, dừng thử và yêu cầu nhà cung cấp xác nhận cơ chế cho phép chạy.
 
 Chỉ đánh giá trên thiết bị thử có kiểm soát. Chưa dùng kết quả mô phỏng để phê duyệt sản xuất.

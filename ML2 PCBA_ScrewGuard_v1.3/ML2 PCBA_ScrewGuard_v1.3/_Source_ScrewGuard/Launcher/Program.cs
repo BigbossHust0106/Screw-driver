@@ -15,15 +15,33 @@ namespace ScrewUIGuard
         [STAThread]
         private static int Main(string[] args)
         {
+            bool owner;
+            using(var mutex = new System.Threading.Mutex(true, "Local\\ScrewGuard_ML2", out owner))
+            {
+                if (!owner)
+                {
+                    MessageBox.Show("Already running / ScrewGuard đang chạy.", "ScrewGuard");
+                    return 1;
+                }
+                try { return Run(args); }
+                finally { ScrewGuard.Startup.Finish(); mutex.ReleaseMutex(); }
+            }
+        }
+
+        private static int Run(string[] args)
+        {
             string dir = AppDomain.CurrentDomain.BaseDirectory;
             Directory.SetCurrentDirectory(dir);            // ScrewUI uses paths relative to its folder
+            ScrewGuard.Startup.Begin();
+            ScrewGuard.Startup.Display();
             string exe = Path.Combine(dir, "ScrewUI.Guarded.bin");
             if (!File.Exists(exe))
             {
                 MessageBox.Show("Missing guarded payload / Thiếu ScrewUI.Guarded.bin\n" + dir, "ScrewUI Guard", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
-            if (Process.GetProcessesByName("ScrewUI").Length > 0 || Process.GetProcessesByName("ScrewUI_Guard").Length > 1)
+            ScrewGuard.Startup.Report("Checking running applications / Kiểm tra ứng dụng đang mở");
+            if (Process.GetProcessesByName("ScrewUI").Length > 0)
             {
                 MessageBox.Show("ScrewUI or ScrewUI Guard is already running.\nClose it first.\nHãy đóng ScrewUI đang chạy trước.",
                                 "ScrewUI Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -32,6 +50,7 @@ namespace ScrewUIGuard
             MethodInfo main;
             try
             {
+                ScrewGuard.Startup.Report("Loading UI / Nạp giao diện");
                 Assembly asm = Assembly.LoadFrom(exe);
                 Type prog = asm.GetType("ScrewUI.Program", true);
                 main = prog.GetMethod("Main", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
@@ -45,10 +64,13 @@ namespace ScrewUIGuard
             ScrewGuard.Launch.Install();                   // attaches when ScrewUI's main window is up
             try
             {
+                ScrewGuard.Startup.Report("Entering ScrewUI / Khởi tạo ScrewUI");
                 main.Invoke(null, main.GetParameters().Length == 0 ? null : new object[] { args });
             }
             catch (TargetInvocationException ex)
             {
+                ScrewGuard.Startup.Finish();
+                ScrewGuard.Startup.Report("Startup error: " + (ex.InnerException ?? ex).GetType().Name);
                 MessageBox.Show("Startup error / Lỗi khởi động\n" + (ex.InnerException ?? ex).ToString(), "ScrewUI Guard", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }

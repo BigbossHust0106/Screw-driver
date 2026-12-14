@@ -17,6 +17,9 @@ class BuildUI
         var guard = ModuleDefinition.ReadModule(args[1]);
         var gate = guard.GetType("ScrewGuard.ScanGate");
         Func<string,MethodReference> hook = name => ui.ImportReference(gate.Methods.Single(x=>x.Name==name));
+        var boot=guard.GetType("ScrewGuard.Startup");
+        Func<string,MethodReference> trace=name=>ui.ImportReference(boot.Methods.Single(x=>x.Name==name));
+        int markers=0;
         int confirmations=0, replies=0, messages=0, enables=0, rejects=0, boxes=0, starts=0, denied=0, checks=0, ends=0, images=0;
         foreach (var m in ui.GetTypes().SelectMany(t=>t.Methods).Where(x=>x.HasBody))
         {
@@ -46,7 +49,7 @@ class BuildUI
             }
             if(main && (m.Name=="ThreadProcess_RunWorkerCompleted" || m.Name=="tlssll_ControllerStatus_TextChanged"))
             {
-                il.InsertBefore(first,il.Create(OpCodes.Call,hook("End")));
+                il.InsertBefore(first,il.Create(OpCodes.Call,hook(m.Name=="ThreadProcess_RunWorkerCompleted" ? "End" : "ConnectionChanged")));
                 ends++;
             }
             foreach(var i in m.Body.Instructions.ToArray())
@@ -63,6 +66,31 @@ class BuildUI
                 }
                 var r=i.Operand as MethodReference;
                 if(r==null) continue;
+                bool entry=m.DeclaringType.FullName=="ScrewUI.Program" && m.Name=="Main";
+                if(entry || (main && (m.Name==".ctor" || m.Name=="FormMain_Load")))
+                {
+                    string label=null;
+                    switch(r.Name)
+                    {
+                        case "GetProcessesByName": label="Process check / Kiểm tra tiến trình"; break;
+                        case "InitializeData": label="SQLite / Đọc cấu hình và sản phẩm"; break;
+                        case "InitializeComponent": label="Controls / Tạo giao diện"; break;
+                        case "IntializeComm": label="Controller / Kết nối bộ điều khiển"; break;
+                        case "UnitDataBinding": label="Parameters / Nạp thông số"; break;
+                        case "InitProduct": label="Product / Nạp ảnh và vị trí vít"; break;
+                        case "IntializeScanPort": label="Scanner / Kết nối máy quét"; break;
+                        case "IntializeEncoder": label="Encoder / Kết nối bộ mã hóa"; break;
+                        case "IntializeChannelPort": label="Channel / Mở cổng giao tiếp"; break;
+                        case "InitializationProcess": label="Process / Chuẩn bị chu trình"; break;
+                        case "AutoUserLogin": label="Login / Đăng nhập"; break;
+                    }
+                    if(label!=null)
+                    {
+                        il.InsertBefore(i,il.Create(OpCodes.Ldstr,label));
+                        il.InsertBefore(i,il.Create(OpCodes.Call,trace("Report")));
+                        markers++;
+                    }
+                }
                 if(main && m.Name=="StartProcess" && r.Name=="RunWorkerAsync")
                 {
                     i.OpCode=OpCodes.Call; i.Operand=hook("Start"); starts++;
@@ -83,13 +111,14 @@ class BuildUI
                 }
             }
             // Added calls can exceed the signed byte displacement of short branches.
-            if(main && m.Body.Instructions.Any(x=>x.Operand is MethodReference && ((MethodReference)x.Operand).Name=="EnableValue"))
+            if(m.Body.Instructions.Any(x=>x.Operand is MethodReference && new[]{"EnableValue","Report","Display"}.Contains(((MethodReference)x.Operand).Name)))
                 foreach(var i in m.Body.Instructions.Where(x=>x.OpCode.OperandType==OperandType.ShortInlineBrTarget))
                     i.OpCode=(OpCode)typeof(OpCodes).GetField(i.OpCode.Code.ToString().Replace("_S","")).GetValue(null);
         }
         Console.WriteLine("Enable={0}, station={1}, dialogs={2}, starts={3}, alternate starts={4}, checks={5}, ends={6}, OK={7}",enables,rejects,boxes,starts,denied,checks,ends,images);
         if(confirmations!=1 || replies!=1 || messages!=2 || enables!=7 || rejects!=3 || boxes!=166 || starts!=1 || denied!=2 || checks!=1 || ends!=2 || images!=1)
             throw new InvalidDataException("Incomplete integration");
+        if(markers!=11) throw new InvalidDataException("Startup markers: "+markers);
         ui.Write(args[2]);
     }
 }

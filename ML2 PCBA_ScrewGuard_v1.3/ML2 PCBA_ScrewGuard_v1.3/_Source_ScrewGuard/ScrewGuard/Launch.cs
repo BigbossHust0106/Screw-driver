@@ -18,21 +18,26 @@ namespace ScrewGuard
     {
         private const BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         private static bool _wired;
+        private static int uiThread;
 
         /// <summary>Call before running ScrewUI's Main (must not create any window).</summary>
         public static void Install()
         {
+            uiThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
             Application.Idle += OnIdle;
         }
 
         private static void OnIdle(object sender, EventArgs e)
         {
-            if (_wired) return;
+            if (_wired || System.Threading.Thread.CurrentThread.ManagedThreadId != uiThread) return;
             Form main = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.GetType().FullName == "ScrewUI.FormMain");
             if (main == null || !main.IsHandleCreated) return;
             _wired = true;
             Application.Idle -= OnIdle;
+            Startup.Report("Attaching Guard / Kết nối Guard");
             Wire(main);
+            Startup.Report("Main window ready / Giao diện đã mở");
+            Startup.Finish();
         }
 
         internal static void Wire(Form main)

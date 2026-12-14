@@ -29,7 +29,9 @@ namespace ScrewMotion
     {
         public static readonly Dictionary<ushort, short> Regs = new Dictionary<ushort, short>();
         public static readonly List<string> Writes = new List<string>();
-        public static short GetAddressValue(ushort adress) { lock (Regs) { short v; return Regs.TryGetValue(adress, out v) ? v : (short)0; } }
+        public static int DelayMs;
+        public static int Reads;
+        public static short GetAddressValue(ushort adress) { System.Threading.Interlocked.Increment(ref Reads); if(DelayMs>0) System.Threading.Thread.Sleep(DelayMs); lock (Regs) { short v; return Regs.TryGetValue(adress, out v) ? v : (short)0; } }
         public static void SetBaseValue(BaseData bt) { lock (Regs) { Regs[bt.Address] = bt.ShortValue[0]; Writes.Add(bt.Address + "=" + bt.ShortValue[0]); } }
     }
 }

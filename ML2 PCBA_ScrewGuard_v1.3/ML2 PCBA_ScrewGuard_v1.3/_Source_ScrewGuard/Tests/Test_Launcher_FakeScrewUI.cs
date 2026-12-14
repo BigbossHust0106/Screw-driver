@@ -21,8 +21,10 @@ namespace ScrewUI
         [STAThread]
         private static void Main()
         {
+            // Exercise a slow vendor startup while the progress thread is active.
             Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);   // throws if a window was created before (launcher must not)
+            Application.SetCompatibleTextRenderingDefault(false);
+            Thread.Sleep(1400);
             GlobalData.IniStatusData = new IniStatusData();           // vendor: GlobalData.InitializeData()
             GlobalData.productDataList = new IniStatusProduct();
             Application.Run(new FormMain());
